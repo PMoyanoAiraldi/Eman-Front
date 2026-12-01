@@ -13,5 +13,14 @@ export function getMissingFields(product) {
 
     if (!product.price || Number(product.price) <= 0) missing.push('precio')
 
+    if (!product.weightGrams || product.weightGrams <= 0) missing.push('peso')
+
+    if (
+        product.category?.packaging === 'CAJA' &&
+        !(product.heightCm && product.widthCm && product.lengthCm)
+    ) {
+        missing.push('medidas de la caja')
+    }   
+
     return missing
 }

@@ -270,56 +270,6 @@ const EditProductForm = ({ product }) => {
                     {touched.description && errors.description && <span className={styles.fieldError}>{errors.description}</span>}
                     </div>
 
-                    <div className={`${styles.row} ${styles.rowThree}`}>
-                        <div className={styles.field}>
-                            <label className={styles.label}>PRECIO</label>
-                            <input 
-                            className={`${styles.input} ${touched.price && errors.price ? styles.inputError : ''}`} 
-                                name="price" 
-                                type="number" 
-                                value={form.price} 
-                                onChange={handleChange} 
-                                onBlur={handleBlur} 
-                                onWheel={e => e.currentTarget.blur()}   
-                            />
-                        {touched.price && errors.price && <span className={styles.fieldError}>{errors.price}</span>}
-                        </div>
-
-                        <div className={styles.field}>
-                            <label className={styles.label}>PESO (g)</label>
-                            <input
-                                className={`${styles.input} ${touched.weightGrams && errors.weightGrams ? styles.inputError : ''}`}
-                                name="weightGrams"
-                                type="number"
-                                min="1"
-                                max="25000"
-                                value={form.weightGrams}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                onWheel={e => e.currentTarget.blur()}
-                            />
-                            {touched.weightGrams && errors.weightGrams && <span className={styles.fieldError}>{errors.weightGrams}</span>}
-                        <span className={styles.hintText}>
-                            {isBox ? 'Peso del par con su caja' : 'Peso de la prenda, sin bolsa'}
-                        </span>
-                        </div>
-
-                        <div className={styles.field}>
-                            <label className={styles.label}>GÉNERO</label>
-                            <select className={`${styles.input} ${touched.gender && errors.gender ? styles.inputError : ''}`}
-                                    name="gender"
-                                    value={form.gender}
-                                    onChange={handleChange}
-                                    onBlur={handleBlur}>
-                                <option value="">Seleccioná</option>
-                                {GENDER_OPTIONS.map(opt => (
-                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                ))}
-                            </select>
-                            {touched.gender && errors.gender && <span className={styles.fieldError}>{errors.gender}</span>}
-                        </div>
-                    </div>
-
                     <div className={styles.row}>
                         <div className={styles.field}>
                             <label className={styles.label}>CATEGORÍA</label>
@@ -357,6 +307,59 @@ const EditProductForm = ({ product }) => {
                         </div>
                     </div>
 
+
+                    <div className={`${styles.row} ${styles.rowThree}`}>
+                        <div className={styles.field}>
+                            <label className={styles.label}>PRECIO</label>
+                            <input 
+                            className={`${styles.input} ${touched.price && errors.price ? styles.inputError : ''}`} 
+                                name="price" 
+                                type="number" 
+                                value={form.price} 
+                                onChange={handleChange} 
+                                onBlur={handleBlur} 
+                                onWheel={e => e.currentTarget.blur()}   
+                            />
+                        {touched.price && errors.price && <span className={styles.fieldError}>{errors.price}</span>}
+                        </div>
+
+                        <div className={styles.field}>
+                            <label className={styles.label}>{isBox ? 'PESO DEL PAR CON SU CAJA (g)' : 'PESO (g)'}</label>
+                            <input
+                                className={`${styles.input} ${touched.weightGrams && errors.weightGrams ? styles.inputError : ''}`}
+                                name="weightGrams"
+                                type="number"
+                                min="1"
+                                max="25000"
+                                value={form.weightGrams}
+                                onChange={handleChange}
+                                onBlur={handleBlur}
+                                onWheel={e => e.currentTarget.blur()}
+                            />
+                            {touched.weightGrams && errors.weightGrams && <span className={styles.fieldError}>{errors.weightGrams}</span>}
+                        <span className={styles.hintText}>
+                            {isBox ? 'Pesá el par adentro de su caja, tal como se envía.'
+                                : 'Peso de la prenda, sin bolsa.'}
+                        </span>
+                        </div>
+
+                        <div className={styles.field}>
+                            <label className={styles.label}>GÉNERO</label>
+                            <select className={`${styles.input} ${touched.gender && errors.gender ? styles.inputError : ''}`}
+                                    name="gender"
+                                    value={form.gender}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}>
+                                <option value="">Seleccioná</option>
+                                {GENDER_OPTIONS.map(opt => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                            </select>
+                            {touched.gender && errors.gender && <span className={styles.fieldError}>{errors.gender}</span>}
+                        </div>
+                    </div>
+
+                    
                     {isBox && (
                         <div className={`${styles.row} ${styles.rowThree}`}>
                             {[
