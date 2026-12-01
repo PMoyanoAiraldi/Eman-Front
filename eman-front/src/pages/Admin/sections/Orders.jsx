@@ -372,7 +372,7 @@ const requestWithdrawalChange = (order, status) => {
             return EMAN_ADDRESS
         }
         if (order.deliveryType === 'sucursal') {
-            return `${order.agencyName} — ${order.agencyAddress}, ${order.agencyCity}`
+            return `${order.agencyName} — ${order.agencyAddress}, ${order.city}`
         }
         return `${order.streetName} ${order.streetNumber}${order.floor ? ` piso ${order.floor}` : ''}${order.apartment ? ` depto ${order.apartment}` : ''}, ${order.city}`
     }
@@ -421,6 +421,10 @@ const requestWithdrawalChange = (order, status) => {
             console.error('No se pudo copiar', err);
         }
     };
+
+    const orderSubtotal = selectedOrder?.orderDetail?.reduce(
+        (sum, d) => sum + Number(d.unitPrice) * d.quantity, 0
+    ) ?? 0
 
     return (
         <div className={styles.page}>
@@ -657,7 +661,7 @@ const requestWithdrawalChange = (order, status) => {
                     <div className={styles.modal} onClick={e => e.stopPropagation()}>
                         <div className={styles.modalHeader}>
                         <h2 className={styles.modalTitle}>
-                            <h2 className={styles.modalTitle}>Detalle de orden</h2>
+                            <span className={styles.modalTitle}>Detalle de orden</span>
                                 <button
                                     type="button"
                                     className={styles.orderNumber}
@@ -688,12 +692,20 @@ const requestWithdrawalChange = (order, status) => {
                         </div>
 
                         <div className={styles.modalSection}>
-                        <p className={styles.modalLabel}>Envío</p>
+                        <p className={styles.modalLabel}>Entrega</p>
                         <p className={styles.modalValue}>{addressLine(selectedOrder)}</p>
                         <p className={styles.modalSub}>
                             {SHIPPING_OPTIONS.find(o => o.value === selectedOrder.shippingType)?.label || selectedOrder.shippingType}
+                            {selectedOrder.shippingType === 'correo_argentino' && (
+                                selectedOrder.deliveryType === 'sucursal' ? ' · A sucursal' : ' · A domicilio'
+                            )}
                             {selectedOrder.trackingNumber && ` · Seguimiento: ${selectedOrder.trackingNumber}`}
                         </p>
+                        {selectedOrder.shippingType === 'correo_argentino' && selectedOrder.packageWeight > 0 && (
+                            <p className={styles.modalSub}>
+                                Paquete a preparar: {selectedOrder.packageWeight} g · alto {selectedOrder.packageHeight} × ancho {selectedOrder.packageWidth} × largo {selectedOrder.packageLength} cm
+                            </p>
+                        )}
                     </div>
 
                         <div className={styles.modalSection}>
@@ -721,11 +733,22 @@ const requestWithdrawalChange = (order, status) => {
                 </div>
 
                     {selectedOrder.shippingCost > 0 && (
-                        <div className={styles.modalSummaryRow}>
-                            <span>Envío</span>
-                            <span>${Number(selectedOrder.shippingCost).toLocaleString('es-AR')}</span>
-                        </div>
+                        <>
+                            <div className={styles.modalSummaryRow}>
+                                <span>Subtotal</span>
+                                <span>${orderSubtotal.toLocaleString('es-AR')}</span>
+                            </div>
+                            <div className={styles.modalSummaryRow}>
+                                <span>Costo de envío</span>
+                                <span>${Number(selectedOrder.shippingCost).toLocaleString('es-AR')}</span>
+                            </div>
+                        </>
                     )}
+
+                    <div className={styles.modalTotal}>
+                            <span>Total</span>
+                            <span>${Number(selectedOrder.total).toLocaleString('es-AR')}</span>
+                        </div>
 
                     <div className={styles.modalSection}>
                     <p className={styles.modalLabel}>Factura</p>
@@ -788,7 +811,7 @@ const requestWithdrawalChange = (order, status) => {
                         <select
                             className={styles.stateSelect}
                             value={selectedOrder.withdrawalStatus || 'solicitado'}
-                            onChange={e => requestWithdrawalChange(selectedOrder.id, e.target.value)}
+                            onChange={e => requestWithdrawalChange(selectedOrder, e.target.value)}
                         >
                             {Object.entries(WITHDRAWAL_LABELS).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
@@ -806,10 +829,7 @@ const requestWithdrawalChange = (order, status) => {
                     </div>
                 )}
 
-                        <div className={styles.modalTotal}>
-                            <span>Total</span>
-                            <span>${Number(selectedOrder.total).toLocaleString('es-AR')}</span>
-                        </div>
+                        
                     </div>
                 </div>
                 

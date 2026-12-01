@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Upload, Star, Plus, Eye, EyeOff, Trash2 } from 'lucide-react'
 import {
     createProduct,
+    updateProduct,
     createProductVariant,
     addProductImage,
     setPrimaryImage,
@@ -211,6 +212,37 @@ const InlineManageColorModal = ({ items = [], onCreate, onToggleState }) => {
             )
 }
 
+const BOX_FIELDS = ['heightCm', 'widthCm', 'lengthCm']
+
+const boxFieldError = (value) => {
+    if (value === '' || value == null) return 'Obligatorio para calzado'
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < 1 || n > 150) return 'Entero entre 1 y 150'
+    return ''
+}
+
+const DRAFT_STORAGE_KEY = 'eman:newProductForm'
+
+const EMPTY_FORM = {
+    name: '',
+    description: '',
+    price: '',
+    gender: '',
+    weightGrams: '',
+    heightCm: '',
+    widthCm: '',
+    lengthCm: '',
+    isFeatured: false,
+    brandId: '',
+    categoryId: '',
+    subcategoryId: '',
+    productTypeId: '',
+}
+
+const clearSavedForm = () => {
+    try { sessionStorage.removeItem(DRAFT_STORAGE_KEY) } catch { /* sin storage */ }
+}
+
 
 const NewProductsForm = () => {
     const dispatch = useDispatch()
@@ -219,17 +251,13 @@ const NewProductsForm = () => {
     const [currentStep, setCurrentStep] = useState(1)
 
     // Datos del producto (fase 1)
-    const [form, setForm] = useState({
-        name: '',
-        description: '',
-        price: '',
-        gender: '',
-        weightGrams: '',
-        isFeatured: false,
-        brandId: '',
-        categoryId: '',
-        subcategoryId: '',
-        productTypeId: '',
+    const [form, setForm] = useState(() => {
+    try {
+        const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY)
+        return saved ? { ...EMPTY_FORM, ...JSON.parse(saved) } : EMPTY_FORM
+    } catch {
+        return EMPTY_FORM
+    }
     })
     const [categories, setCategories] = useState([])
     const [subCategories, setSubCategories] = useState([])
@@ -239,6 +267,10 @@ const NewProductsForm = () => {
     const [createdProduct, setCreatedProduct] = useState(null) // producto ya creado en el back
     const [errors, setErrors] = useState({})
     const [touched, setTouched] = useState({})
+
+    const [searchParams, setSearchParams] = useSearchParams()
+    const draftId = searchParams.get('draft')
+    const [loadingDraft, setLoadingDraft] = useState(!!draftId)
     
 
     // Variantes (fase 2)
@@ -251,11 +283,19 @@ const NewProductsForm = () => {
     const [variants, setVariants] = useState([])
     const { products: allProducts } = useSelector(state => state.adminProducts)
     const FEATURED_LIMIT = 4
-    const featuredCount = allProducts.filter(p => p.isFeatured && p.state).length
+    const featuredCount = allProducts.filter(p => p.isFeatured && p.state && p.id !== createdProduct?.id).length
 
     // Imágenes (fase 2)
     const [images, setImages] = useState([])
     const [uploadingImage, setUploadingImage] = useState(false)
+
+    const selectedCategory = categories.find(c => c.id === form.categoryId)
+    const isBox = selectedCategory?.packaging === 'CAJA'
+
+    const fieldError = (name, value) =>
+    BOX_FIELDS.includes(name)
+        ? (isBox ? boxFieldError(value) : '')
+        : validateProductField(name, value)
 
     useEffect(() => {
         axiosInstance.get('/categories').then(r => setCategories(r.data)).catch(() => {})
@@ -270,11 +310,76 @@ const NewProductsForm = () => {
     if (allProducts.length === 0) {
         dispatch(fetchAllProducts())
     }
-}, [dispatch, allProducts.length])
+    }, [dispatch, allProducts.length])
 
-useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-}, [currentStep])
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+    }, [currentStep])
+
+
+    useEffect(() => {
+        if (!draftId || createdProduct)  return
+        let cancelled = false
+
+        const loadDraft = async () => {
+            try {
+                const list = await dispatch(fetchAllProducts()).unwrap()
+                if (cancelled) return
+
+                const draft = list.find(p => p.id === draftId)
+                if (!draft || !draft.isDraft) {
+                    showToast('No encontramos ese borrador', 'error')
+                    setSearchParams({}, { replace: true })
+                    return
+                }
+
+                setForm({
+                    name: draft.name || '',
+                    description: draft.description || '',
+                    price: draft.price ?? '',
+                    gender: draft.gender || '',
+                    weightGrams: draft.weightGrams ?? '',
+                    heightCm: draft.heightCm ?? '',
+                    widthCm: draft.widthCm ?? '',
+                    lengthCm: draft.lengthCm ?? '',
+                    isFeatured: draft.isFeatured || false,
+                    brandId: draft.brand?.id || '',
+                    categoryId: draft.category?.id || '',
+                    subcategoryId: draft.subcategory?.id || '',
+                    productTypeId: draft.productType?.id || '',
+                })
+                setCreatedProduct(draft)
+                setVariants(draft.variants || [])
+                setImages(draft.images || [])
+
+                // Va al primer paso que le falta completar
+                if (!draft.variants?.length) setCurrentStep(2)
+                else if (!draft.images?.length) setCurrentStep(3)
+                else setCurrentStep(4)
+            } catch {
+                showToast('No se pudo cargar el borrador', 'error')
+            } finally {
+                if (!cancelled) setLoadingDraft(false)
+            }
+        }
+
+        loadDraft()
+        return () => { cancelled = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [draftId])
+
+
+    useEffect(() => {
+    // Si el producto ya existe en la base, el servidor es la fuente de datos
+    if (createdProduct || draftId) return
+    try {
+        const hasData = Object.values(form).some(v => v !== '' && v !== false)
+        if (hasData) sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(form))
+        else sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+    } catch {
+        // storage bloqueado o lleno: se ignora
+    }
+}, [form, createdProduct, draftId])
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target
@@ -282,14 +387,14 @@ useEffect(() => {
         setForm(prev => ({ ...prev, [name]: newValue}))
 
         if (touched[name]) {
-        setErrors(prev => ({ ...prev, [name]: validateProductField(name, newValue) }))
+        setErrors(prev => ({ ...prev, [name]: fieldError(name, newValue) }))
     }
     }
 
     const handleBlur = (e) => {
     const { name, value } = e.target
     setTouched(prev => ({ ...prev, [name]: true }))
-    setErrors(prev => ({ ...prev, [name]: validateProductField(name, value) }))
+    setErrors(prev => ({ ...prev, [name]: fieldError(name, value) }))
 }
 
     const handleCreateBrand = async (name) => {
@@ -333,7 +438,15 @@ useEffect(() => {
     }
 
     const handleCreateProduct = async () => {
-        const validationErrors = validateProductForm(form)
+        const boxErrors = isBox
+            ? Object.fromEntries(
+                BOX_FIELDS
+                    .map(k => [k, boxFieldError(form[k])])
+                    .filter(([, err]) => err)
+            )
+            : {}
+        const validationErrors = { ...validateProductForm(form), ...boxErrors }
+    
         setErrors(validationErrors)
         setTouched(prev => ({
             ...prev,
@@ -349,21 +462,47 @@ useEffect(() => {
         }
         setCreatingProduct(true)
         try {
-            const result = await dispatch(createProduct({
-                ...form,
-                price: Number(form.price),
-                weightGrams: form.weightGrams ? Number(form.weightGrams) : undefined,
+            const base = {
+            ...form,
+            price: Number(form.price),
+            weightGrams: Number(form.weightGrams),
+        }
+            let result
+            if (createdProduct) {
+            
+            // Ya existe como borrador: se actualiza, no se crea otro
+            result = await dispatch(updateProduct({
+                id: createdProduct.id,
+                data: {
+                    ...base,
+                    heightCm: isBox ? Number(form.heightCm) : null,
+                    widthCm:  isBox ? Number(form.widthCm)  : null,
+                    lengthCm: isBox ? Number(form.lengthCm) : null,
+                    brandId: form.brandId || null,
+                    productTypeId: form.productTypeId || null,
+                }
+            })).unwrap()
+            } else {
+            result = await dispatch(createProduct({
+                ...base,
+                heightCm: isBox ? Number(form.heightCm) : undefined,
+                widthCm:  isBox ? Number(form.widthCm)  : undefined,
+                lengthCm: isBox ? Number(form.lengthCm) : undefined,
                 brandId: form.brandId || undefined,
                 productTypeId: form.productTypeId || undefined,
             })).unwrap()
-            setCreatedProduct(result)
-            showToast('Producto creado')
-            setCurrentStep(2)
-        } catch (err) {
-            showToast(err || 'Error al crear el producto', 'error')
-        } finally {
-            setCreatingProduct(false)
         }
+
+                setCreatedProduct(result)
+                clearSavedForm()
+                if (!createdProduct) setSearchParams({ draft: result.id }, { replace: true })
+                showToast(createdProduct ? 'Cambios guardados' : 'Producto creado')
+                setCurrentStep(2)
+            } catch (err) {
+                showToast(err || 'Error al crear el producto', 'error')
+            } finally {
+                setCreatingProduct(false)
+            }
     }
 
     const handleCreateColor = async (name, hex) => {
@@ -512,6 +651,7 @@ useEffect(() => {
     const handleFinish = async () => {
         try {
             await dispatch(publishProduct(createdProduct.id)).unwrap()
+            clearSavedForm()
             showToast('Producto publicado correctamente')
             dispatch(fetchAllProducts())
             navigate('/admin/products')
@@ -526,7 +666,13 @@ useEffect(() => {
         const value = e.target.value
         setForm(prev => ({ ...prev, categoryId: value, subcategoryId: '' }))
         setTouched(prev => ({ ...prev, categoryId: true }))
-        setErrors(prev => ({ ...prev, categoryId: validateProductField('categoryId', value) }))
+        setErrors(prev => ({ 
+            ...prev, 
+            categoryId: validateProductField('categoryId', value),
+            heightCm: '',
+            widthCm: '',
+            lengthCm: '', 
+        }))
     }
 
     const handleFeaturedChange = (e) => {
@@ -538,14 +684,19 @@ useEffect(() => {
     }
 
     setForm(prev => ({ ...prev, isFeatured: checked }))
-}
+    }
 
+    const goBack = () => setCurrentStep(prev => Math.max(1, prev - 1))
+
+    if (loadingDraft) {
+        return <div className={styles.page}><p className={styles.hintText}>Cargando borrador...</p></div>
+    }
 
     return (
         <div className={styles.page}>
             <div className={styles.formWrapper}>
             <div className={styles.topBar}>
-                <button className={styles.backBtn} onClick={() => navigate('/admin/products')}>
+                <button className={styles.backBtn} onClick={() => { clearSavedForm(); navigate('/admin/products') }}>
                     <ArrowLeft size={16} strokeWidth={1.5} />
                     Volver a productos
                 </button>
@@ -589,51 +740,6 @@ useEffect(() => {
                     {touched.description && errors.description && <span className={styles.fieldError}>{errors.description}</span>}
                     </div>
 
-                    <div className={`${styles.row} ${styles.rowThree}`}>
-                    <div className={styles.field}>
-                        <label className={styles.label}>PRECIO</label>
-                        <input className={`${styles.input} ${touched.price && errors.price ? styles.inputError : ''}`} 
-                        name="price" 
-                        type="number" 
-                        value={form.price} 
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        onWheel={e => e.currentTarget.blur()}
-                        />
-                    {touched.price && errors.price && <span className={styles.fieldError}>{errors.price}</span>}
-                    </div>
-                    <div className={styles.field}>
-                        <label className={styles.label}>PESO (g)</label>
-                        <input
-                            className={`${styles.input} ${touched.weightGrams && errors.weightGrams ? styles.inputError : ''}`}
-                            name="weightGrams"
-                            type="number"
-                            min="1"
-                            max="25000"
-                            placeholder="200"
-                            value={form.weightGrams}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            onWheel={e => e.currentTarget.blur()}
-                        />
-                        {touched.weightGrams && errors.weightGrams && <span className={styles.fieldError}>{errors.weightGrams}</span>}
-                    </div>
-                    <div className={styles.field}>
-                        <label className={styles.label}>GÉNERO</label>
-                        <select className={`${styles.input} ${touched.gender && errors.gender ? styles.inputError : ''}`} 
-                        name="gender" 
-                        value={form.gender} 
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        >
-                            <option value="">Seleccioná</option>
-                            {GENDER_OPTIONS.map(opt => (
-                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                            ))}
-                        </select>
-                        {touched.gender && errors.gender && <span className={styles.fieldError}>{errors.gender}</span>}
-                    </div>
-                </div>
 
                     <div className={styles.row}>
                     <div className={styles.field}>
@@ -643,6 +749,7 @@ useEffect(() => {
                         value={form.categoryId} 
                         onChange={handleCategoryChange}
                         onBlur={handleBlur}
+                        disabled={variants.length > 0}
                         >
                             <option value="">Seleccioná</option>
                             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -676,6 +783,86 @@ useEffect(() => {
                         {touched.subcategoryId && errors.subcategoryId && <span className={styles.fieldError}>{errors.subcategoryId}</span>}
                     </div>
                 </div>
+
+                    <div className={`${styles.row} ${styles.rowThree}`}>
+                    <div className={styles.field}>
+                        <label className={styles.label}>PRECIO</label>
+                        <input className={`${styles.input} ${touched.price && errors.price ? styles.inputError : ''}`} 
+                        name="price" 
+                        type="number" 
+                        value={form.price} 
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        onWheel={e => e.currentTarget.blur()}
+                        />
+                    {touched.price && errors.price && <span className={styles.fieldError}>{errors.price}</span>}
+                    </div>
+                    <div className={styles.field}>
+                        <label className={styles.label}> {isBox ? 'PESO DEL PAR CON SU CAJA (g)' : 'PESO (g)'}</label>
+                        <input
+                            className={`${styles.input} ${touched.weightGrams && errors.weightGrams ? styles.inputError : ''}`}
+                            name="weightGrams"
+                            type="number"
+                            min="1"
+                            max="25000"
+                            value={form.weightGrams}
+                            onChange={handleChange}
+                            onBlur={handleBlur}
+                            onWheel={e => e.currentTarget.blur()}
+                        />
+                        {touched.weightGrams && errors.weightGrams && <span className={styles.fieldError}>{errors.weightGrams}</span>}
+                        <span className={styles.hintText}>
+                            {isBox ? 'Pesá el par adentro de su caja, tal como se envía.'
+                                    : 'Peso de la prenda, sin bolsa.'}
+                        </span>
+                    </div>
+                    <div className={styles.field}>
+                        <label className={styles.label}>GÉNERO</label>
+                        <select className={`${styles.input} ${touched.gender && errors.gender ? styles.inputError : ''}`} 
+                        name="gender" 
+                        value={form.gender} 
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        >
+                            <option value="">Seleccioná</option>
+                            {GENDER_OPTIONS.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            ))}
+                        </select>
+                        {touched.gender && errors.gender && <span className={styles.fieldError}>{errors.gender}</span>}
+                    </div>
+                </div>
+
+                    
+
+                {isBox && (
+                    <div className={`${styles.row} ${styles.rowThree}`}>
+                        {[
+                            ['heightCm', 'ALTO (cm)'],
+                            ['widthCm', 'ANCHO (cm)'],
+                            ['lengthCm', 'LARGO (cm)'],
+                        ].map(([name, label]) => (
+                            <div className={styles.field} key={name}>
+                                <label className={styles.label}>{label}</label>
+                                <input
+                                    className={`${styles.input} ${touched[name] && errors[name] ? styles.inputError : ''}`}
+                                    name={name}
+                                    type="number"
+                                    min="1"
+                                    max="150"
+                                    value={form[name]}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    onWheel={e => e.currentTarget.blur()}
+                                />
+                                {touched[name] && errors[name] && <span className={styles.fieldError}>{errors[name]}</span>}
+                            </div>
+                        ))}
+                        <span className={styles.hintText}>Medidas de la caja con la que se envía.</span>
+                    </div>
+                )}
+
+
 
                     <div className={styles.row}>
                         <div className={styles.field}>
@@ -730,7 +917,7 @@ useEffect(() => {
                     </div>
                     
                     <button className={styles.saveBtn} onClick={handleCreateProduct} disabled={creatingProduct}>
-                        {creatingProduct ? 'Creando...' : 'Siguiente'}
+                        {creatingProduct ? 'Guardando...' : createdProduct ? 'Guardar y continuar' : 'Siguiente'}
                     </button>
                 </section>
             )}
@@ -780,7 +967,9 @@ useEffect(() => {
                                 />
                             </div>
                             <div className={styles.sizeChips}>
-                            {sizes.filter(s => s.state).map(s => (
+                            {sizes
+                                .filter(s => s.state && (isBox ? /^\d+$/.test(s.name) : !/^\d+$/.test(s.name)))
+                                .map(s => (
                             <button
                                 key={s.id}
                                 type="button"
@@ -837,6 +1026,11 @@ useEffect(() => {
                     )}
                         <div className={styles.stepDivider} />
 
+                    <button type="button" className={styles.backBtn} onClick={goBack}>
+                        <ArrowLeft size={16} strokeWidth={1.5} />
+                        Volver
+                    </button>
+
                         <button
                             className={styles.saveBtn}
                             onClick={() => {
@@ -884,6 +1078,11 @@ useEffect(() => {
                             </label>
                         </div>
 
+                        <button type="button" className={styles.backBtn} onClick={goBack}>
+                            <ArrowLeft size={16} strokeWidth={1.5} />
+                            Volver
+                        </button>
+
                         <button
                             className={styles.saveBtn}
                             onClick={() => {
@@ -918,6 +1117,11 @@ useEffect(() => {
                                 ⚠️ Faltan datos: el producto se publicará igual, pero podría no verse bien en la tienda.
                             </p>
                         )}
+
+                        <button type="button" className={styles.backBtn} onClick={goBack}>
+                            <ArrowLeft size={16} strokeWidth={1.5} />
+                            Volver
+                        </button>
 
                             <button className={styles.saveBtn} onClick={handleFinish}>
                                 Finalizar y publicar

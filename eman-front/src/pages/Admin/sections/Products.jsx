@@ -127,7 +127,7 @@ const handlePublish = async (product) => {
         showToast('Producto publicado correctamente')
         dispatch(fetchAllProducts())
     } catch (err) {
-        showToast(err?.message || 'Faltan datos para publicar', 'error')
+        showToast(typeof err === 'string' ? err : err?.message || 'Faltan datos para publicar', 'error')
     }
 }
 
@@ -192,7 +192,7 @@ const handleDeleteVariant = async () => {
             showToast('Borrador eliminado')
             dispatch(fetchAllProducts())
         } catch (err) {
-            showToast(err?.message || 'Error al eliminar', 'error')
+            showToast(typeof err === 'string' ? err : err?.message || 'Error al eliminar', 'error')
         }
     }
 
@@ -203,6 +203,9 @@ const handleDeleteVariant = async () => {
         setShowAddVariant(false)
         setVariantForm({ colorId: '', sizeId: '', stock: '' })
     }
+
+    const isBoxProduct = variantProduct?.category?.packaging === 'CAJA'
+
     return (
         <div className={styles.page}>
             <div className={styles.header}>
@@ -471,7 +474,9 @@ const handleDeleteVariant = async () => {
                         <div>
                             <label className={styles.miniLabel}>Talle</label>
                             <div className={styles.sizeChips}>
-                            {sizes.filter(s => s.state).map(s => (
+                            {sizes
+                                .filter(s => s.state && (isBoxProduct ? /^\d+$/.test(s.name) : !/^\d+$/.test(s.name)))
+                                .map(s => (
                                 <button
                                     key={s.id}
                                     type="button"
