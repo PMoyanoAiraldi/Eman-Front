@@ -660,19 +660,19 @@ const requestWithdrawalChange = (order, status) => {
                 <div className={styles.modalOverlay} onClick={() => setSelectedOrder(null)}>
                     <div className={styles.modal} onClick={e => e.stopPropagation()}>
                         <div className={styles.modalHeader}>
-                        <h2 className={styles.modalTitle}>
-                            <span className={styles.modalTitle}>Detalle de orden</span>
-                                <button
-                                    type="button"
-                                    className={styles.orderNumber}
-                                    title="Click para copiar el ID completo"
-                                    onClick={handleCopy}
-                                >
-                                    {copied ? 'Copiado' : `#${selectedOrder.id.slice(0, 8).toUpperCase()}`}
-                                </button>
-                        </h2>
-                            <button className={styles.closeBtn} onClick={() => setSelectedOrder(null)}>✕</button>
+                        <div className={styles.modalTitleGroup}>
+                            <h2 className={styles.modalTitle}>Detalle de orden</h2>
+                            <button
+                                type="button"
+                                className={styles.orderNumber}
+                                title="Click para copiar el ID completo"
+                                onClick={handleCopy}
+                            >
+                                {copied ? 'Copiado' : `#${selectedOrder.id.slice(0, 8).toUpperCase()}`}
+                            </button>
                         </div>
+                        <button className={styles.closeBtn} onClick={() => setSelectedOrder(null)}>✕</button>
+                    </div>
                         <p className={styles.modalOrderMeta}>
                             {new Date(selectedOrder.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' })}
                             {' · '}
@@ -703,7 +703,7 @@ const requestWithdrawalChange = (order, status) => {
                         </p>
                         {selectedOrder.shippingType === 'correo_argentino' && selectedOrder.packageWeight > 0 && (
                             <p className={styles.modalSub}>
-                                Paquete a preparar: {selectedOrder.packageWeight} g · alto {selectedOrder.packageHeight} × ancho {selectedOrder.packageWidth} × largo {selectedOrder.packageLength} cm
+                                Paquete: {selectedOrder.packageWeight} g · alto {selectedOrder.packageHeight} × ancho {selectedOrder.packageWidth} × largo {selectedOrder.packageLength} cm
                             </p>
                         )}
                     </div>

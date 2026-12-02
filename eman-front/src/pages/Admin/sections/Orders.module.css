@@ -66,7 +66,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   TABLA
+TABLA
 ═══════════════════════════════════════════ */
 .tableWrapper {
     background: #fff;
@@ -381,7 +381,7 @@
     max-height: 90dvh;
     overflow-y: auto;
     border-radius: 4px;
-    padding: 32px;
+    padding: 24px 28px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
@@ -389,7 +389,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.5rem;
 }
 
 .modalTitle {
@@ -397,6 +397,13 @@
     font-size: 1.3rem;
     font-weight: 400;
     color: #1a1a1a;
+}
+
+.modalTitleGroup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
 }
 
 .closeBtn {
@@ -415,7 +422,7 @@
 .modalOrderMeta {
     font-size: 13px;
     color: #999;
-    margin: 4px 0 24px;
+    margin: 0 0 4px;
 }
 
 .state_pending   { color: #b8860b; }
@@ -425,8 +432,8 @@
 .state_cancelled { color: #c0392b; }
 
 .modalSection {
-    margin-bottom: 24px;
-    padding-bottom: 1.25rem;
+    margin: 0;
+    padding: 14px 0;
     border-bottom: 1px solid #f0f0f0;
 }
 
@@ -468,7 +475,7 @@
     grid-template-columns: 1fr auto auto;
     align-items: baseline;
     gap: 16px;
-    padding: 10px 0;
+    padding: 8px 0;
     border-bottom: 1px solid #f0f0f0;
 }
 
@@ -516,8 +523,9 @@
     font-size: 16px;
     font-weight: 600;
     color: #222;
-    padding-top: 1rem;
+    padding: 12px 0 14px;
     border-top: 1px solid #f0f0f0;
+    border-bottom: 1px solid #f0f0f0;
     margin-top: 8px;
 }
 
@@ -640,7 +648,7 @@
 
 .orderNumber {
     display: inline-block;
-    margin-top: 6px;
+    margin-top: 0px;
     padding: 3px 10px;
     font-family: 'SF Mono', Consolas, 'Courier New', monospace;
     font-size: 0.78rem;
