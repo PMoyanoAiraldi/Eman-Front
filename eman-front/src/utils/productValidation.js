@@ -4,10 +4,11 @@ export function getMissingFields(product) {
 
     if (!product.images || product.images.length === 0) missing.push('imagen')
 
-    const hasStock = product.variants?.some(v => v.stock > 0)
-    if (!product.variants || product.variants.length === 0) {
+    
+    const activeVariants = product.variants?.filter(v => v.state) ?? []
+    if (activeVariants.length === 0) {
         missing.push('variantes (talle/color)')
-    } else if (!hasStock) {
+    } else if (!activeVariants.some(v => v.stock > 0)) {
         missing.push('stock')
     }
 

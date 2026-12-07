@@ -155,20 +155,6 @@ const Checkout = () => {
 
     const agenciesRequestId = useRef(0)
 
-    // const fetchAgencies = async (provinceCode) => {
-    //     const requestId = ++agenciesRequestId.current
-    //     setLoadingAgencies(true)
-
-    //     try {
-    //         const { data } = await axiosInstance.get('/shipping/agencies', { params: { provinceCode } })
-    //         if (requestId === agenciesRequestId.current) setAgencies(data)
-    //     } catch {
-    //         if (requestId === agenciesRequestId.current) setAgencies([])
-    //     } finally {
-    //         if (requestId === agenciesRequestId.current) setLoadingAgencies(false)
-    //     }
-    // }
-
     // Solo hace el fetch: los setState quedan después del await, no son sincrónicos
 const loadAgencies = async (provinceCode) => {
     const requestId = ++agenciesRequestId.current
@@ -206,6 +192,8 @@ useEffect(() => {
             if (requestId === agenciesRequestId.current) setLoadingAgencies(false)
         })
 }, [])
+
+
 
 const handleChange = (e) => {
     const { name, value } = e.target
@@ -301,6 +289,64 @@ const handleDeliveryTypeChange = (value) => {
     }
 }
 
+// Compara el carrito con el stock real. Saca del carrito lo que ya no está disponible
+// y devuelve el mensaje para mostrar (o null si todo está bien)
+const revalidateCart = async () => {
+    const productIds = [...new Set(items.map(i => i.id))]
+    const stockInsuficiente = []
+    const noDisponibles = []
+
+    for (const productId of productIds) {
+        const res = await axiosInstance.get(`/product_variants/${productId}`)
+        const variantesDelProducto = res.data
+
+        for (const item of items.filter(i => i.id === productId)) {
+            const variantActual = variantesDelProducto.find(v => v.id === item.variantId)
+
+            if (!variantActual) {
+                dispatch(updateItemStock({ variantId: item.variantId, stock: 0 }))
+                noDisponibles.push(`${item.name} (talle ${item.size})`)
+                continue
+            }
+
+            if (variantActual.stock < item.quantity) {
+                dispatch(updateItemStock({ variantId: item.variantId, stock: variantActual.stock }))
+                stockInsuficiente.push({ name: item.name, size: item.size, stockReal: variantActual.stock })
+            }
+        }
+    }
+
+    if (noDisponibles.length === 0 && stockInsuficiente.length === 0) return null
+
+    const partes = []
+    if (noDisponibles.length > 0) {
+        partes.push(`Ya no están disponibles y los quitamos de tu carrito: ${noDisponibles.join(', ')}.`)
+    }
+    if (stockInsuficiente.length > 0) {
+        partes.push(
+            'Stock insuficiente: ' +
+            stockInsuficiente.map(i => `${i.name} (talle ${i.size}), quedan ${i.stockReal}`).join('; ') + '.'
+        )
+    }
+    return partes.join(' ')
+}
+
+// Apenas entra al checkout, avisamos si algo del carrito ya no está disponible
+useEffect(() => {
+    if (items.length === 0 || saved?.orderId) return // si retoma un pago, no corresponde
+
+    const check = async () => {
+        try {
+            const message = await revalidateCart()
+            if (message) setToast({ type: 'error', message })
+        } catch (err) {
+            console.error('No se pudo revalidar el carrito', err)
+        }
+    }
+    check()
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [])
+
 const handleNext = async () => {
     if (step === 1) {
         const stepErrors = validateStep1(form)
@@ -343,40 +389,17 @@ const handleNext = async () => {
     if (step === 3) {
         setLoading(true)
 
-         // Último control: revalidamos stock real antes de crear la orden
+        // Último control antes de crear la orden
         try {
-            const productIds = [...new Set(items.map(i => i.id))]
-            const stockInsuficiente = []
-
-            for (const productId of productIds) {
-                const res = await axiosInstance.get(`/product_variants/${productId}`)
-                const variantesDelProducto = res.data
-
-                const itemsDeEseProducto = items.filter(i => i.id === productId)
-                for (const item of itemsDeEseProducto) {
-                    const variantActual = variantesDelProducto.find(v => v.id === item.variantId)
-                    const stockReal = variantActual?.stock ?? 0
-
-                    if (stockReal < item.quantity) {
-                        dispatch(updateItemStock({ variantId: item.variantId, stock: stockReal }))
-                        stockInsuficiente.push({ name: item.name, size: item.size, stockReal })
-                    }
-                }
-            }
-            if (stockInsuficiente.length > 0) {
-                const detalle = stockInsuficiente
-                    .map(i => `${i.name} (talle ${i.size}): quedan ${i.stockReal}`)
-                    .join(', ')
-                setToast({
-                    type: 'error',
-                    message: `Algunos productos ya no tienen el stock pedido — ${detalle}`,
-                })
+            const message = await revalidateCart()
+            if (message) {
+                setToast({ type: 'error', message })
                 setLoading(false)
                 return
             }
         } catch (err) {
             console.error('No se pudo revalidar stock, se sigue igual', err)
-    }
+        }
 
     try {
         const orderRes = await axiosInstance.post(`/order`,
@@ -642,6 +665,7 @@ if (items.length === 0 && step < 4 && !orderId) {
                     <button onClick={() => navigate('/deportivo')}>Deportivo</button>
                 </div>
             </div>
+            <Toast toast={toast} onHide={hideToast} />
         </div>
     )
 }
