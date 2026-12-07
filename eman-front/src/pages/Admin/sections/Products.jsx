@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Plus, Pencil, Eye, EyeOff, Star, Upload, Trash2, ChevronDown, X } from 'lucide-react'
-import { fetchAllProducts, toggleProductState, updateProduct, updateVariantStock, publishProduct, deleteDraftProduct,  createProductVariant, deleteProductVariant } from '../../../redux/admin/adminProductsReducer'
+import { fetchAllProducts, toggleProductState, updateProduct, updateVariantStock, publishProduct, deleteDraftProduct,  createProductVariant, toggleVariantState } from '../../../redux/admin/adminProductsReducer'
 import { useToast } from '../../../hooks/useToast'
 import { getMissingFields } from '../../../utils/productValidation'
 import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal'
@@ -28,7 +28,6 @@ const Products = ()=> {
     const [showAddVariant, setShowAddVariant] = useState(false)
     const [variantForm, setVariantForm] = useState({ colorId: '', sizeId: '', stock: '' })
     const [addingVariant, setAddingVariant] = useState(false)
-    const [variantToDelete, setVariantToDelete] = useState(null)
     const [removingVariantId, setRemovingVariantId] = useState(null)
     const { toast, showToast, hideToast } = useToast()
     
@@ -168,19 +167,24 @@ const handleAddVariant = async () => {
     }
 }
 
-const handleDeleteVariant = async () => {
-    if (!variantToDelete) return
-    setRemovingVariantId(variantToDelete.id)
+const handleToggleVariant = async (variant) => {
+    setRemovingVariantId(variant.id)
     try {
-        await dispatch(deleteProductVariant(variantToDelete.id)).unwrap()
-        setVariantProduct(prev => ({ ...prev, variants: prev.variants.filter(v => v.id !== variantToDelete.id) }))
+        const updated = await dispatch(toggleVariantState({ id: variant.id, state: !variant.state })).unwrap()
+        setVariantProduct(prev => ({
+            ...prev,
+            variants: prev.variants.map(v => v.id === variant.id ? { ...v, state: updated.state } : v)
+        }))
+        // si estaba editando el stock de una que se oculta, descartamos ese cambio
+        setStockEdits(prev => { const next = { ...prev }
+            delete next[variant.id]
+            return next})
         dispatch(fetchAllProducts())
-        showToast('Variante eliminada')
+        showToast(updated.state ? 'Variante activada' : 'Variante inactiva')
     } catch (err) {
-        showToast(err || 'Error al eliminar la variante', 'error')
+        showToast(typeof err === 'string' ? err : 'Error al cambiar el estado', 'error')
     } finally {
         setRemovingVariantId(null)
-        setVariantToDelete(null)
     }
 }
 
@@ -205,6 +209,9 @@ const handleDeleteVariant = async () => {
     }
 
     const isBoxProduct = variantProduct?.category?.packaging === 'CAJA'
+
+    const activeVariants = variantProduct?.variants?.filter(v => v.state) ?? []
+    const inactiveVariants = variantProduct?.variants?.filter(v => !v.state) ?? []
 
     return (
         <div className={styles.page}>
@@ -315,7 +322,7 @@ const handleDeleteVariant = async () => {
                                     <td className={styles.cell} data-label="Stock">
                                         <button className={styles.stockBtn}
                                                 onClick={() => setVariantProduct(product)}>
-                                            {product.variants?.reduce((acc, v) => acc + v.stock, 0) ?? 0}
+                                            {product.variants?.filter(v => v.state).reduce((acc, v) => acc + v.stock, 0) ?? 0}
                                         </button>
                                     </td>
                                     <td className={styles.cell} data-label="Destacado">
@@ -398,16 +405,21 @@ const handleDeleteVariant = async () => {
                     <button className={styles.closeBtn} onClick={closeVariantModal}>✕</button>
                 </div>
                 <p className={styles.modalSub}>Stock por variante</p>
+                <p className={styles.modalNote}>
+                    Las variantes inactivas no se muestran en la tienda y conservan su stock.
+                </p>
+
                 <table className={styles.variantTable}>
                     <thead>
                         <tr>
                             <th>Color</th>
                             <th>Talle</th>
                             <th>Stock</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
-                        {variantProduct.variants?.map(v => (
+                        {activeVariants.map(v => (
                             <tr key={v.id}>
                                 <td>
                                     <div className={styles.colorCell}>
@@ -429,12 +441,12 @@ const handleDeleteVariant = async () => {
                                 </td>
                                 <td>
                                     <button
-                                        className={styles.variantDeleteBtn}
-                                        onClick={() => setVariantToDelete(v)}
+                                        className={styles.variantActionBtn}
+                                        onClick={() => handleToggleVariant(v)}
                                         disabled={removingVariantId === v.id}
-                                        title="Eliminar variante"
+                                        title="Ocultar variante"
                                     >
-                                        {removingVariantId === v.id ? '...' : <Trash2 size={13} strokeWidth={1.5} />}
+                                        {removingVariantId === v.id ? '...' : <EyeOff size={13} strokeWidth={1.5} />}
                                     </button>
                                 </td>
                             </tr>
@@ -506,16 +518,52 @@ const handleDeleteVariant = async () => {
                 </div>
                 )}
 
+                {inactiveVariants.length > 0 && (
+                    <div className={styles.inactiveSection}>
+                        <p className={styles.modalSub}>Variantes inactivas ({inactiveVariants.length})</p>
+                        
+                        <table className={styles.variantTable}>
+                            <tbody>
+                                {inactiveVariants.map(v => (
+                                    <tr key={v.id}>
+                                        <td className={styles.inactiveCell}>
+                                            <div className={styles.colorCell}>
+                                                <span className={styles.colorDot} style={{ background: v.color?.hex || '#ccc' }} />
+                                                {v.color?.name || '—'}
+                                            </div>
+                                        </td>
+                                        <td className={styles.inactiveCell}>{v.size?.name || '—'}</td>
+                                        <td className={styles.inactiveCell}>
+                                            <span className={styles.inactiveStock}>{v.stock}
+                                            </span>
+                                            </td>
+                                        <td>
+                                            <button
+                                                className={styles.variantActionBtn}
+                                                onClick={() => handleToggleVariant(v)}
+                                                disabled={removingVariantId === v.id}
+                                                title="Reactivar variante"
+                                            >
+                                                {removingVariantId === v.id ? '...' : <Eye size={13} strokeWidth={1.5} />}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
 
                 <div className={styles.modalFooter}>
                     <div className={styles.modalTotal}>
                         <span>Stock total</span>
-                        <span>
-                            {variantProduct.variants?.reduce((acc, v) => {
+                        <span className={styles.modalTotalValue}>
+                            {activeVariants.reduce((acc, v) => {
                                 const edited = stockEdits[v.id]
-                                return acc + (edited !== undefined ? Number(edited) : v.stock)
+                                return acc + (edited !== undefined && edited !== '' ? Number(edited) : v.stock)
                             }, 0)}
                         </span>
+                        <span></span>
                     </div>
                     <button
                         className={styles.saveStockBtn}
@@ -537,15 +585,7 @@ const handleDeleteVariant = async () => {
             onConfirm={confirmDeleteDraft}
             onCancel={() => setProductToDelete(null)}
         />
-        <ConfirmModal
-            isOpen={!!variantToDelete}
-            title="Eliminar variante"
-            message={variantToDelete ? `¿Eliminar ${variantToDelete.color?.name} / ${variantToDelete.size?.name} (stock: ${variantToDelete.stock})?` : ''}
-            confirmLabel="Eliminar"
-            danger
-            onConfirm={handleDeleteVariant}
-            onCancel={() => setVariantToDelete(null)}
-        />
+    
 
         <Toast toast={toast} onHide={hideToast} />
 

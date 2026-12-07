@@ -73,6 +73,18 @@ export const toggleProductState = createAsyncThunk(
     }
 )
 
+export const toggleVariantState = createAsyncThunk(
+    'adminProducts/toggleVariantState',
+    async ({ id, state }, { rejectWithValue }) => {
+        try {
+            const res = await axiosInstance.patch(`/product_variants/${id}/state`, { state })
+            return res.data
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || 'Error al cambiar el estado de la variante')
+        }
+    }
+)
+
 export const updateVariantStock = createAsyncThunk(
     'adminProducts/updateVariantStock',
     async ({ id, stock }, { rejectWithValue }) => {
