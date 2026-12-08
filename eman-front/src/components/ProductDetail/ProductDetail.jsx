@@ -113,7 +113,14 @@ export default function ProductDetail() {
     try {
         const res = await axiosInstance.get(`/product_variants/${product.id}`);
         const variantActual = res.data.find(v => v.id === selectedVariant?.id);
-        stockReal = (variantActual?.stock ?? 0) - enCarrito;
+
+        if (!variantActual) {
+            showToast("Esta variante ya no está disponible", "error");
+            dispatch(fetchProductById(id)); // refresca la pantalla con los datos nuevos
+            return;
+        }
+
+        stockReal = variantActual - enCarrito;
     } catch (error) {
         console.error("No se pudo revalidar el stock, se usa el valor en pantalla", error);
     }

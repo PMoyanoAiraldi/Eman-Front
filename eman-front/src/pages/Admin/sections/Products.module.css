@@ -290,7 +290,7 @@
 .modal {
     background: #fff;
     width: 100%;
-    max-width: 420px;
+    max-width: 500px;
     max-height: 90vh;
     max-height: 90dvh;
     overflow-y: auto;
@@ -335,11 +335,21 @@
 }
 
 .variantTable {
+    table-layout: fixed;
     width: 100%;
     border-collapse: collapse;
     font-family: var(--font-sans);
     font-size: 0.82rem;
 }
+.variantTable th:nth-child(1),
+.variantTable td:nth-child(1) { width: 140px; }
+
+.variantTable th:nth-child(3),
+.variantTable td:nth-child(3) { width: 100px; }
+
+.variantTable th:nth-child(4),
+.variantTable td:nth-child(4) { width: 100px; text-align: right; }
+
 
 .variantTable th {
     text-align: left;
@@ -352,6 +362,7 @@
 }
 
 .variantTable td {
+    white-space: nowrap;
     padding: 0.65rem 0.75rem;
     color: #444;
     border-bottom: 1px solid #f7f7f7;
@@ -384,16 +395,30 @@
     font-weight: 500; 
 }
 
+.inactiveStock {
+    display: inline-block;
+    width: 70px;
+    text-align: center;
+}
+
 .modalTotal {
-    display: flex;
+    display: grid;
     justify-content: space-between;
     font-family: var(--font-sans);
     font-size: 0.85rem;
     font-weight: 600;
     color: #1a1a1a;
-    padding-top: 1rem;
-    margin-top: 0.5rem;
-    border-top: 1px solid #f0f0f0;
+    grid-template-columns: 1fr 100px 100px;
+    align-items: center;
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+}
+
+.modalTotalValue {
+    width: 70px;
+    margin-left: 0.75rem; /* mismo padding que las celdas */
+    text-align: center;
 }
 
 .stockInput {
@@ -448,16 +473,49 @@
     cursor: not-allowed;
 }
 
-.variantDeleteBtn {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: #bbb;
-    display: flex;
-    align-items: center;
-    padding: 0.2rem;
+.inactiveSection {
+    margin-top: 1rem;
 }
-.variantDeleteBtn:hover { color: #c0392b; }
+
+.inactiveSection .modalSub {
+    margin-bottom: 0.25rem;
+}
+
+.inactiveCell {
+    opacity: 0.55;
+}
+
+.modalNote {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+    margin: 0 0 14px;
+}
+
+.variantActionBtn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    color: #333;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.variantActionBtn:hover {
+    background: #f0f0f0;
+}
+
+.variantActionBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.variantTable td:last-child {
+    text-align: right;
+}
 
 .addVariantToggleBtn {
     display: flex;
@@ -670,10 +728,19 @@
         padding: 1.25rem; 
     }
 
-    .variantTable th,
-    .variantTable td { 
-        padding: 0.5rem 0.4rem; 
-    }
+    .variantTable td { white-space: normal; }
+
+    .variantTable th:nth-child(1),
+    .variantTable td:nth-child(1) { width: auto; }
+
+    .variantTable th:nth-child(3),
+    .variantTable td:nth-child(3) { width: 84px; }
+
+    .variantTable th:nth-child(4),
+    .variantTable td:nth-child(4) { width: 90px; }
+
+    .modalTotal { grid-template-columns: 1fr 84px 90px; }
+    .modalTotalValue { margin-left: 0.4rem; }
 
     .search,
     .filterSelect,
@@ -686,7 +753,7 @@
         padding: 0.55rem; 
     }
     .closeBtn,
-    .variantDeleteBtn { 
+    .variantActionBtn { 
         padding: 0.5rem; 
     }
     .colorSwatch { 
