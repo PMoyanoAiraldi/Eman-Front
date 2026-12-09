@@ -672,6 +672,10 @@
     background: rgba(255, 255, 255, 0.3);
 }
 
+.imageBtnDelete:hover {
+        background: rgba(192, 57, 43, 0.8);
+    }
+
 .fileInputHidden {
     display: none;
 }

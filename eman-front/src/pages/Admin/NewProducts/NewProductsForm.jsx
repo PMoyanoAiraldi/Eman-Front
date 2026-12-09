@@ -7,6 +7,8 @@ import {
     updateProduct,
     createProductVariant,
     addProductImage,
+    replaceProductImage,   
+    deleteProductImage,
     setPrimaryImage,
     fetchAllProducts,
     deleteProductVariant,
@@ -288,6 +290,7 @@ const NewProductsForm = () => {
     // Imágenes (fase 2)
     const [images, setImages] = useState([])
     const [uploadingImage, setUploadingImage] = useState(false)
+    const [imageToDelete, setImageToDelete] = useState(null) // guarda el imageId
 
     const selectedCategory = categories.find(c => c.id === form.categoryId)
     const isBox = selectedCategory?.packaging === 'CAJA'
@@ -635,6 +638,35 @@ const NewProductsForm = () => {
         }
     }
 
+    const handleReplaceImage = async (imageId, e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    try {
+        const result = await dispatch(replaceProductImage({ imageId, file })).unwrap()
+        setImages(prev => prev.map(img =>
+            img.id === imageId ? { ...img, url: result.imgUrl } : img
+        ))
+        showToast('Imagen reemplazada correctamente')
+    } catch (err) {
+        showToast(err || 'Error al reemplazar la imagen', 'error')
+    } finally {
+        e.target.value = ''
+    }
+}
+
+const handleDeleteImage = async () => {
+    if (!imageToDelete) return
+    try {
+        await dispatch(deleteProductImage(imageToDelete)).unwrap()
+        setImages(prev => prev.filter(img => img.id !== imageToDelete))
+        showToast('Imagen eliminada')
+    } catch (err) {
+        showToast(err || 'Error al eliminar la imagen', 'error')
+    } finally {
+        setImageToDelete(null)
+    }
+}
+
     const handleSetPrimary = async (imageId) => {
     try {
         await dispatch(setPrimaryImage(imageId)).unwrap()
@@ -968,7 +1000,7 @@ const NewProductsForm = () => {
                             </div>
                             <div className={styles.sizeChips}>
                             {sizes
-                                .filter(s => s.state && (isBox ? /^\d+$/.test(s.name) : !/^\d+$/.test(s.name)))
+                                .filter(s => s.state)
                                 .map(s => (
                             <button
                                 key={s.id}
@@ -1058,10 +1090,27 @@ const NewProductsForm = () => {
 
                                 <div className={styles.imageActions}>
                                     {!img.isPrimary && (
-                                        <button className={styles.imageBtn} onClick={() => handleSetPrimary(img.id)} title="Marcar como principal">
+                                        <button type="button" className={styles.imageBtn} onClick={() => handleSetPrimary(img.id)} title="Marcar como principal">
                                             <Star size={14} strokeWidth={1.5} />
                                         </button>
                                     )}
+                                <label className={styles.imageBtn} title="Reemplazar imagen">
+                                    <Upload size={14} strokeWidth={1.5} />
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className={styles.fileInputHidden}
+                                        onChange={e => handleReplaceImage(img.id, e)}
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    className={`${styles.imageBtn} ${styles.imageBtnDelete}`}
+                                    onClick={() => setImageToDelete(img.id)}
+                                    title="Eliminar imagen"
+                                >
+                                    <Trash2 size={14} strokeWidth={1.5} />
+                                </button>
                                     </div>
                                 </div>
                             ))}
@@ -1143,6 +1192,17 @@ const NewProductsForm = () => {
                 danger
                 onConfirm={handleDeleteVariant}
                 onCancel={() => setVariantToDelete(null)}
+            />
+
+            <ConfirmModal
+                isOpen={!!imageToDelete}
+                title="Eliminar imagen"
+                message="¿Estás segura que querés eliminar esta imagen? Esta acción no se puede deshacer."
+                confirmLabel="Eliminar"
+                cancelLabel="Cancelar"
+                danger
+                onConfirm={handleDeleteImage}
+                onCancel={() => setImageToDelete(null)}
             />
             <Toast toast={toast} onHide={hideToast} />
         </div>
