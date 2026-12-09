@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit"
 import axiosInstance from '../../api/axiosInstance'
 
+
 export const fetchAllProducts = createAsyncThunk(
     'adminProducts/fetchAll',
     async (_, { rejectWithValue }) => {
@@ -21,18 +22,6 @@ export const createProduct = createAsyncThunk(
         return res.data
         } catch (error) {
         return rejectWithValue(error.response?.data?.message || 'Error')
-        }
-    }
-)
-
-export const deleteProductVariant = createAsyncThunk(
-    'adminProducts/deleteVariant',
-    async (variantId, { rejectWithValue }) => {
-        try {
-            await axiosInstance.delete(`/product_variants/${variantId}`)
-            return variantId
-        } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Error al eliminar la variante')
         }
     }
 )
@@ -178,6 +167,13 @@ export const deleteDraftProduct = createAsyncThunk(
     }
 )
 
+const findVariant = (state, id) => {
+    for (const p of state.products) {
+        const v = p.variants?.find(v => v.id === id)
+        if (v) return v
+    }
+}
+
 const initialState = {
     products: [],
     loading: false,
@@ -213,6 +209,28 @@ const adminProductsSlice = createSlice({
 
         .addCase(deleteDraftProduct.fulfilled, (state, action) => {
             state.products = state.products.filter(p => p.id !== action.payload)
+        })
+
+        // ── Variantes ──
+        .addCase(createProductVariant.fulfilled, (state, action) => {
+            const product = state.products.find(p => p.id === action.meta.arg.productId) //encuentro el producto → le agrego la variante
+            if (!product) return
+            
+            product.variants ??= [] //si no existe la lista, la crea vacía
+
+            const i = product.variants.findIndex(v => v.id === action.payload.id)
+            if (i === -1) product.variants.push(action.payload)
+            else product.variants[i] = { ...product.variants[i], ...action.payload } // reactivó una oculta
+        })
+
+        .addCase(toggleVariantState.fulfilled, (state, action) => {
+            const variant = findVariant(state, action.payload.id)
+            if (variant) variant.state = action.payload.state
+        })
+
+        .addCase(updateVariantStock.fulfilled, (state, action) => {
+            const variant = findVariant(state, action.payload.id)
+            if (variant) variant.stock = action.payload.stock
         })
     }
 })

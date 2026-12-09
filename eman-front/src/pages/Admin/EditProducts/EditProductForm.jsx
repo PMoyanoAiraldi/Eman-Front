@@ -8,14 +8,17 @@ import {
     replaceProductImage,
     deleteProductImage,
     setPrimaryImage,
+    fetchAllProducts,
+    publishProduct
 } from '../../../redux/admin/adminProductsReducer'
 import { validateProductField, validateProductForm, isFormValid, REQUIRED_PRODUCT_FIELDS } from '../../../utils/productValidators'
+import { getMissingFields } from '../../../utils/productValidation'
 import { useToast } from '../../../hooks/useToast'
 import Toast from '../../../components/Toast/Toast'
 import axiosInstance from '../../../api/axiosInstance'
 import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal'
-import { fetchAllProducts } from '../../../redux/admin/adminProductsReducer'
 import { GENDER_OPTIONS } from '../../../constants/gender'; 
+import VariantsCard from './VariantsCard'
 import styles from './EditProducts.module.css'
 
 
@@ -71,9 +74,22 @@ const EditProductForm = ({ product }) => {
     const [confirmDelete, setConfirmDelete] = useState(null) // guarda el imageId a eliminar
     const [errors, setErrors] = useState({})
     const [touched, setTouched] = useState({})
+    const variants = useSelector(state =>
+        state.adminProducts.products.find(p => p.id === product.id)?.variants ?? []
+    )
 
     const selectedCategory = categories.find(c => c.id === form.categoryId)
     const isBox = selectedCategory?.packaging === 'CAJA'
+
+    const missing = product.isDraft
+    ? getMissingFields({
+        images, variants,
+        price: form.price,
+        weightGrams: form.weightGrams,
+        category: selectedCategory,
+        heightCm: form.heightCm, widthCm: form.widthCm, lengthCm: form.lengthCm,
+    })
+    : []
 
     const fieldError = (name, value) =>
     BOX_FIELDS.includes(name)
@@ -134,7 +150,8 @@ const EditProductForm = ({ product }) => {
         }))
     }
 
-    const handleSaveData = async () => {
+    // Valida y guarda. Devuelve el producto guardado, o null si hubo error
+    const saveData = async () => {
         const boxErrors = isBox
         ? Object.fromEntries(
             BOX_FIELDS
@@ -157,25 +174,54 @@ const EditProductForm = ({ product }) => {
             // Llevar al usuario al primer campo con error
             const firstErrorField = Object.keys(validationErrors)[0]
             document.querySelector(`[name="${firstErrorField}"]`)?.focus()
-            return
+            return null
         }
 
+            const payload = {
+                ...form,
+                price: Number(form.price),
+                weightGrams: Number(form.weightGrams),
+                heightCm: isBox ? Number(form.heightCm) : null,
+                widthCm:  isBox ? Number(form.widthCm)  : null,
+                lengthCm: isBox ? Number(form.lengthCm) : null,
+                brandId: form.brandId || null,
+                productTypeId: form.productTypeId || null,
+            }
+
+            try {
+                return await dispatch(updateProduct({ id: product.id, data: payload })).unwrap()
+        } catch (err) {
+            showToast(typeof err === 'string' ? err : 'Error al actualizar el producto', 'error')
+            return null
+        }
+    }
+
+    // Botón "Guardar cambios" (producto publicado) y "Guardar borrador"
+    const handleSaveData = async () => {
+        setSavingData(true)
+        const saved = await saveData()
+        setSavingData(false)
+        if (saved) showToast(product.isDraft ? 'Borrador guardado' : 'Producto actualizado correctamente')
+    }
+
+    // Botón "Guardar y publicar"
+    const handleSaveAndPublish = async () => {
         setSavingData(true)
         try {
-            const payload = {
-            ...form,
-            price: Number(form.price),
-            weightGrams: Number(form.weightGrams),
-            heightCm: isBox ? Number(form.heightCm) : null,
-            widthCm:  isBox ? Number(form.widthCm)  : null,
-            lengthCm: isBox ? Number(form.lengthCm) : null,
-            brandId: form.brandId || null,
-            productTypeId: form.productTypeId || null,
-        }
-            await dispatch(updateProduct({ id: product.id, data: payload })).unwrap()
-            showToast('Producto actualizado correctamente')
+            const saved = await saveData()
+            if (!saved) return
+
+            const missing = getMissingFields(saved)
+            if (missing.length > 0) {
+                showToast(`Guardamos los cambios, pero para publicar falta: ${missing.join(', ')}`, 'error')
+                return
+            }
+
+            await dispatch(publishProduct(product.id)).unwrap()
+            showToast('Producto publicado correctamente')
+            setTimeout(() => navigate('/admin/products'), 900) // deja ver el toast antes de salir
         } catch (err) {
-            showToast(err || 'Error al actualizar el producto', 'error')
+            showToast(typeof err === 'string' ? err : err?.message || 'No se pudo publicar', 'error')
         } finally {
             setSavingData(false)
         }
@@ -238,6 +284,8 @@ const EditProductForm = ({ product }) => {
             showToast(err || 'Error al actualizar imagen principal', 'error')
         }
     }
+
+    
 
     return (
         <div className={styles.page}>
@@ -438,9 +486,37 @@ const EditProductForm = ({ product }) => {
                         </div>
                     </div>
 
+                    {product.isDraft ? (
+                        <>
+                            <p className={missing.length ? styles.missingNote : styles.readyNote}>
+                                {missing.length ? `Para publicar falta: ${missing.join(', ')}` : 'Todo listo para publicar'}
+                            </p>
+                    
+                        <div className={styles.saveRow}>
+                            <button
+                                className={styles.saveBtnSecondary}
+                                onClick={handleSaveData}
+                                disabled={savingData || categories.length === 0}
+                            >
+                                {savingData ? 'Guardando...' : 'Guardar borrador'}
+                            </button>
+                            <button
+                                className={styles.saveBtn}
+                                onClick={handleSaveAndPublish}
+                                disabled={savingData || categories.length === 0}
+                            >
+                                {savingData ? 'Guardando...' : 'Guardar y publicar'}
+                            </button>
+                        </div>
+                        </>
+                    ) : (
+
                     <button className={styles.saveBtn} onClick={handleSaveData} disabled={savingData || categories.length === 0}>
                         {savingData ? 'Guardando...' : 'Guardar cambios'}
                     </button>
+                    
+                    )}
+                    
                 </section>
 
                 {/* SECCIÓN: Imágenes */}
@@ -484,6 +560,11 @@ const EditProductForm = ({ product }) => {
                         </label>
                     </div>
                 </section>
+
+                <VariantsCard
+                    productId={product.id}
+                    isBox={isBox}
+                />
             </div>
             <ConfirmModal
                 isOpen={!!confirmDelete}
