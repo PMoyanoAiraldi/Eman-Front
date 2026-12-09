@@ -107,7 +107,7 @@ const EditProductForm = ({ product }) => {
     const FEATURED_LIMIT = 4
 
     const featuredCount = allProducts.filter(
-        p => p.isFeatured && p.state && p.id !== product.id
+        p => p.isFeatured && p.state && !p.isDraft && p.id !== product.id
     ).length
 
     const handleFeaturedChange = (e) => {
