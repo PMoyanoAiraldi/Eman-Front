@@ -372,7 +372,7 @@ const EditProductForm = ({ product }) => {
                         </div>
 
                         <div className={styles.field}>
-                            <label className={styles.label}>{isBox ? 'PESO DEL PAR CON SU CAJA (g)' : 'PESO (g)'}</label>
+                            <label className={styles.label}>{isBox ? 'PESO CON CAJA (g)' : 'PESO (g)'}</label>
                             <input
                                 className={`${styles.input} ${touched.weightGrams && errors.weightGrams ? styles.inputError : ''}`}
                                 name="weightGrams"
@@ -519,7 +519,8 @@ const EditProductForm = ({ product }) => {
                     
                 </section>
 
-                {/* SECCIÓN: Imágenes */}
+                {/* SECCIÓN: Imágenes + variantes */}
+                <div className={styles.column}>
                 <section className={styles.card}>
                     <p className={styles.sectionLabel}>Imágenes del producto</p>
 
@@ -565,6 +566,7 @@ const EditProductForm = ({ product }) => {
                     productId={product.id}
                     isBox={isBox}
                 />
+                </div>
             </div>
             <ConfirmModal
                 isOpen={!!confirmDelete}

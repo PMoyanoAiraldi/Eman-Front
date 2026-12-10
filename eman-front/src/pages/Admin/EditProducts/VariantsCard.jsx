@@ -140,12 +140,16 @@ const VariantsCard = ({ productId }) => {
                             ))}
                     </div>
 
-                    <div className={styles.addBottom}>
+                    
+                        <label className={styles.label}>STOCK</label>
                         <input
-                            className={styles.variantStock} placeholder="Stock" inputMode="numeric"
+                            className={`${styles.variantStock} ${styles.stockInput}`}
+                            placeholder="Cantidad disponible"
+                            inputMode="numeric"
                             value={form.stock}
                             onChange={e => /^\d*$/.test(e.target.value) && setForm(p => ({ ...p, stock: e.target.value }))}
                         />
+                    <div className={styles.addBottom}>
                         <button className={styles.saveBtnSecondary} onClick={() => { setShowForm(false); setForm(EMPTY) }}>Cancelar</button>
                         <button className={styles.saveBtn} onClick={add} disabled={adding}>{adding ? '...' : 'Agregar'}</button>
                     </div>
