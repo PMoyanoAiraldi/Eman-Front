@@ -390,3 +390,31 @@
         min-width: 0;
     }
 }
+
+/* ===== Desktop: versión compacta para que entre todo en pantalla ===== */
+@media (min-width: 1024px) {
+    .info {
+        gap: 10px;
+    }
+
+    .section {
+        gap: 6px;
+    }
+
+    .sizeBtn {
+        height: 40px;
+    }
+
+    .qty button {
+        width: 40px;
+        height: 40px;
+    }
+
+    .addBtn {
+        height: 48px;
+    }
+
+    .helperText {
+        margin: -4px 0 0;
+    }
+}

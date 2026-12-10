@@ -37,6 +37,9 @@ export default function ProductDetail() {
     if (loading) return <div className={styles.status}>Cargando producto...</div>;
     if (error)   return <div className={`${styles.status} ${styles.error}`}>{error}</div>;
     if (!product) return null;
+
+    const sinVariantes = !product.variants || product.variants.length === 0;
+    const sinStockTotal = sinVariantes || product.variants.every(v => v.stock <= 0);
     
     const discount =
         product.originalPrice && product.originalPrice > product.price
@@ -48,16 +51,16 @@ export default function ProductDetail() {
         ? [...new Map(product.variants.map(v => [v.color.id, v.color])).values()]
         : [];
 
-        console.log("colors", colors)
+        
     // Deriva talles únicos de las variantes
     const sizes = product.variants
         ? [...new Map(product.variants.map(v => [v.size.id, v.size])).values()]
         : [];
 
-        console.log("sizes", sizes)
+        
     const activeColor = selectedColor ?? colors[0] ?? null;
 
-    console.log("activeColor", activeColor)
+    
     // Devuelve el stock para la variante seleccionada (color + talle)
     // Estructura esperada: product.variants = [{ colorName, size, stock }]
     const getStock = (size) => {
@@ -88,6 +91,7 @@ export default function ProductDetail() {
         if (!selectedSize) return { text: "Seleccioná un talle", cls: styles.stockNeutral };
         if (selectedStock === 0)  return { text: "Sin stock", cls: styles.stockOut  };
         if (stockDisponible <= 0) return { text: "Ya tenés todas las unidades disponibles en tu carrito", cls: styles.stockLow };
+        if (stockDisponible === 1) return { text: "Última unidad", cls: styles.stockLow };
         if (stockDisponible <= 3)   return { text: `Últimas ${stockDisponible} unidades`, cls: styles.stockLow  };
         return { text: `${stockDisponible} disponibles`, cls: styles.stockHigh };
     };
@@ -120,7 +124,7 @@ export default function ProductDetail() {
             return;
         }
 
-        stockReal = variantActual - enCarrito;
+        stockReal = variantActual.stock - enCarrito;
     } catch (error) {
         console.error("No se pudo revalidar el stock, se usa el valor en pantalla", error);
     }
@@ -245,7 +249,7 @@ return (
                     })}
                 </div>
 
-                {colorSinStock && (
+                {colorSinStock && !sinStockTotal && (
                     <div className={`${styles.stock} ${styles.stockOut}`}>
                         <span className={styles.stockDot} />
                         <span>Sin stock en este color</span>
@@ -291,6 +295,13 @@ return (
             </div>
         )}
 
+        {sinStockTotal && (
+            <div className={`${styles.stock} ${styles.stockOut}`}>
+                <span className={styles.stockDot} />
+                <span>Sin stock</span>
+            </div>
+        )}
+
         <hr className={styles.divider} />
 
         {/* Cantidad */}
@@ -299,18 +310,19 @@ return (
             <div className={styles.qty}>
                 <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={sinStockTotal}
                 aria-label="Restar cantidad"
                 >
                 −
                 </button>
                 <span>{quantity}</span>
                 <button
-                onClick={() =>
-                    setQuantity((q) => Math.min(stockDisponible, q + 1))
-                }
-                disabled={quantity >= stockDisponible}
-                aria-label="Sumar cantidad"
-                >
+                    onClick={() =>
+                        setQuantity((q) => Math.min(stockDisponible, q + 1))
+                    }
+                    disabled={sinStockTotal || quantity >= stockDisponible}
+                    aria-label="Sumar cantidad"
+                    >
                 +
                 </button>
             </div>
@@ -320,17 +332,17 @@ return (
         <button
             className={`${styles.addBtn} ${added ? styles.addBtnAdded : ""}`}
             onClick={handleAddToCart}
-            disabled={!selectedSize || stockDisponible <= 0}
+            disabled={sinStockTotal || !selectedSize || stockDisponible <= 0}
             >
             {added 
                 ? "✓ Agregado al carrito" 
-                : colorSinStock
+                : sinStockTotal || colorSinStock
                     ? "Sin stock"
                     : todoEnCarrito
                     ? "Ya está en tu carrito"
                     : "Agregar al carrito"}
             </button>
-            {!selectedSize && !colorSinStock &&(
+            {!sinStockTotal && !selectedSize && !colorSinStock &&(
                 <p className={styles.helperText}>Elegí un talle para continuar</p>
             )}
     
