@@ -1131,13 +1131,10 @@ return (
                                         { formData, orderId }
                                     )
 
-                                    if (data.status === 'approved') {
+                                    if (data.status === 'approved' || data.status === 'in_process') {
                                         clearSaved()
                                         dispatch(clearCart())
                                         navigate(`/order-confirm?orderId=${orderId}`)
-                                    } else if (data.status === 'in_process') {
-                                        clearSaved()
-                                        navigate(`/order-pending?orderId=${orderId}`)
                                     } else {
                                         setToast({
                                             type: 'error',

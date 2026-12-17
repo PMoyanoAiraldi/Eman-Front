@@ -8,6 +8,31 @@ import { Link } from 'react-router-dom'
 import styles from './OrderConfirm.module.css'
 import axiosInstance from '../../api/axiosInstance'
 
+const getView = (order) => {
+    switch (order.phase) {
+        case 'in_review':
+            return {
+                title: 'Estamos revisando tu pago',
+                text: 'Mercado Pago está revisando tu pago. No vamos a preparar tu pedido hasta que se confirme. Te avisamos por email apenas tengamos una respuesta. Si en 72 hs no se confirma, el pedido se cancela automáticamente.',
+            }
+        case 'cancelled':
+            return {
+                title: 'Tu pedido fue cancelado',
+                text: order.cancelMessage ?? 'Este pedido fue cancelado.',
+            }
+        case 'awaiting_payment':
+            return {
+                title: 'Tu pedido está pendiente de pago',
+                text: 'Todavía no recibimos el pago de este pedido.',
+            }
+        default: // paid
+            return {
+                title: '¡Gracias por tu compra!',
+                text: 'Tu pago fue aprobado y ya estamos preparando tu pedido.',
+            }
+    }
+}
+
 
 const OrderConfirm = () => {
     const [searchParams] = useSearchParams()
@@ -43,6 +68,8 @@ const OrderConfirm = () => {
         )
     }
 
+    const view = getView(order)
+
     return (
         <div className={styles.page}>
             <Breadcrumb items={[
@@ -53,13 +80,11 @@ const OrderConfirm = () => {
             <Stepper currentStep={5} />
 
             <div className={styles.content}>
-                <h1 className={styles.title}>¡Gracias por tu compra!</h1>
-                <p className={styles.text}>
-                    Tu pago fue aprobado y ya estamos preparando tu pedido.
-                </p>
-                {orderId && <p className={styles.orderId}>Número de orden: {orderId}</p>}
+                <h1 className={styles.title}>{view.title}</h1>
+                <p className={styles.text}>{view.text}</p>
+                {orderId && <p className={styles.orderId}>Número de orden: #{orderId.slice(0, 8)}</p>}
 
-                <OrderDetailCard order={order} orderId={orderId} showWhatsApp={true} />
+                <OrderDetailCard order={order} orderId={orderId} showWhatsApp={order.phase === 'paid'} />
 
                     {!order.hasAccount && order.state === 'confirmado' && (
                         order.guestEmailHasAccount ? (
