@@ -10,8 +10,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 20px 0 12px;
+    gap: 0;
+    padding: 12px 0 4px;
 }
 
 .links {
@@ -45,7 +45,7 @@
 
 .bottom {
     border-top: 1px solid #222;
-    padding: 16px 0 calc(88px + env(safe-area-inset-bottom, 0px)); /* lugar para el botón de WhatsApp */
+    padding: 8px 0 calc(68px + env(safe-area-inset-bottom, 0px)); /* lugar para el botón de WhatsApp */
     display: flex;
     flex-direction: column;
     align-items: center;
