@@ -156,12 +156,12 @@
 /* ===== Tablet: 3 columnas, filtros en varias filas ===== */
 @media (min-width: 768px) {
     .page {
-        padding-top: 1.5rem;
+        padding-top: 0.75rem;
     }
 
     .header {
-        margin-bottom: 1.5rem;
-        padding-bottom: 1.5rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
     }
 
     .filters,
@@ -176,7 +176,7 @@
     }
 
     .filters {
-        margin-bottom: 1.5rem;
+        margin-bottom: 1.25rem;
     }
 
     .subFilters {
