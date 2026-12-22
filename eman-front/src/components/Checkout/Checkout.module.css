@@ -501,12 +501,12 @@
 /* ===== Tablet y desktop ===== */
 @media (min-width: 768px) {
     .page {
-        padding-top: 2rem;
+        padding-top: 0.75rem;
         padding-bottom: 3rem;
     }
 
     .form {
-        padding: 2rem;
+        padding: 1.5rem;
     }
 
     .stepTitle {

@@ -4,7 +4,7 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #999;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0;
     padding-top: 0.5rem;
 }
 
@@ -55,6 +55,6 @@
 @media (min-width: 768px) {
     .breadcrumb {
         font-size: 0.65rem;
-        margin-bottom: 2rem;
+        margin-bottom: 0.5rem;
     }
 }
