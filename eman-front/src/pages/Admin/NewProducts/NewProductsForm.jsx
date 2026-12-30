@@ -583,11 +583,12 @@ const NewProductsForm = () => {
     }
 
     const handleAddVariant = async () => {
-        if (!variantForm.colorId || !variantForm.sizeId || variantForm.stock === '') {
-            showToast('Completá color, talle y stock', 'error')
+            if (!isVariantReady) {
+            showToast(`Falta ${missingText} para agregar la variante`, 'error')
             return
         }
         setAddingVariant(true)
+
         try {
             const result = await dispatch(createProductVariant({
                 productId: createdProduct.id,
@@ -723,6 +724,17 @@ const handleDeleteImage = async () => {
     if (loadingDraft) {
         return <div className={styles.page}><p className={styles.hintText}>Cargando borrador...</p></div>
     }
+
+    const hasPendingVariant = Boolean(variantForm.colorId || variantForm.sizeId || variantForm.stock !== '')
+    const isVariantReady = Boolean(variantForm.colorId && variantForm.sizeId && variantForm.stock !== '')
+
+    const missingFields = [
+        !variantForm.colorId && 'color',
+        !variantForm.sizeId && 'talle',
+        variantForm.stock === '' && 'stock',
+    ].filter(Boolean)
+
+    const missingText = missingFields.join(' y ')
 
     return (
         <div className={styles.page}>
@@ -958,7 +970,7 @@ const handleDeleteImage = async () => {
                     <section className={styles.card}>
                         <p className={styles.sectionLabel}>Variantes (color / talle / stock)</p>
 
-                        <div className={styles.row}>
+                        
                             <div className={styles.field}>
                             <div className={styles.fieldLabelRow}>
                                 <label className={styles.label}>COLOR</label>
@@ -975,7 +987,8 @@ const handleDeleteImage = async () => {
                                         type="button"
                                         className={`${styles.colorSwatch} ${variantForm.colorId === c.id ? styles.colorSwatchSelected : ''}`}
                                         style={{ background: c.hex || '#ccc' }}
-                                        onClick={() => setVariantForm(prev => ({ ...prev, colorId: c.id }))}
+                                        onClick={() => setVariantForm(prev => ({ ...prev, colorId: prev.colorId === c.id ? '' : 
+                                        c.id }))}
                                         title={c.name}
                                     />
                                 ))}
@@ -1006,14 +1019,14 @@ const handleDeleteImage = async () => {
                                 key={s.id}
                                 type="button"
                                 className={`${styles.sizeChip} ${variantForm.sizeId === s.id ? styles.sizeChipSelected : ''}`}
-                                onClick={() => setVariantForm(prev => ({ ...prev, sizeId: s.id }))}
+                                onClick={() => setVariantForm(prev => ({ ...prev, sizeId: prev.sizeId === s.id ? '' : s.id}))}
                             >
                                 {s.name}
                             </button>
                         ))}
                     </div>
                 </div>
-                </div>
+                
 
                 {(variantForm.colorId || variantForm.sizeId) && (
                     <div className={styles.variantSummary}>
@@ -1025,15 +1038,16 @@ const handleDeleteImage = async () => {
                         </span>
                     </div>
                 )}
-
-                        <div className={`${styles.field} ${styles.stockFieldSpacing}`}>
+                        <div className={styles.stockRow}>
+                        <div className={`${styles.field} ${styles.stockField}`}>
                             <label className={styles.label}>STOCK</label>
                             <input className={styles.input} name="stock" type="text" inputMode="numeric" value={variantForm.stock} onChange={handleVariantChange} />
                         </div>
 
-                        <button className={styles.addVariantBtn} onClick={handleAddVariant} disabled={addingVariant}>
+                        <button className={`${styles.addVariantBtn} ${isVariantReady ? styles.addVariantBtnReady : ''}`} onClick={handleAddVariant} disabled={addingVariant}>
                             {addingVariant ? 'Agregando...' : 'Agregar variante'}
                         </button>
+                        </div>
 
                         {variants.length > 0 && (
                             <div className={styles.variantListWrapper}>
@@ -1056,16 +1070,25 @@ const handleDeleteImage = async () => {
                             </ul>
                         </div>
                     )}
-                        <div className={styles.stepDivider} />
-
+                    
+                    <div className={styles.stepActions} >
                     <button type="button" className={styles.backBtn} onClick={goBack}>
                         <ArrowLeft size={16} strokeWidth={1.5} />
                         Volver
                     </button>
 
                         <button
-                            className={styles.saveBtn}
+                            className={`${styles.saveBtn} ${hasPendingVariant || variants.length === 0 ? styles.saveBtnSecondary : ''}`}
                             onClick={() => {
+                                if (hasPendingVariant) {
+                                    showToast(
+                                        isVariantReady
+                                            ? 'Te falta tocar "Agregar variante"'
+                                            : `Falta ${missingText} para agregar la variante. Completala o borrá la selección`,
+                                        'error'
+                                    )
+                                    return
+                                }
                                 if (variants.length === 0) {
                                     showToast('Agregá al menos una variante para continuar', 'error')
                                     return
@@ -1075,6 +1098,7 @@ const handleDeleteImage = async () => {
                         >
                             Siguiente
                         </button>
+                    </div>
                     </section>
                 )}
 
