@@ -659,7 +659,17 @@ const handleDeleteImage = async () => {
     if (!imageToDelete) return
     try {
         await dispatch(deleteProductImage(imageToDelete)).unwrap()
-        setImages(prev => prev.filter(img => img.id !== imageToDelete))
+        setImages(prev => {
+            const deleted = prev.find(img => img.id === imageToDelete)
+            const remaining = prev.filter(img => img.id !== imageToDelete)
+
+            // El backend pasa la siguiente a principal; acá se muestra lo mismo
+            if (deleted?.isPrimary && remaining.length > 0) {
+                const next = [...remaining].sort((a, b) => a.order - b.order)[0]
+                return remaining.map(img => ({ ...img, isPrimary: img.id === next.id }))
+            }
+            return remaining
+        })
         showToast('Imagen eliminada')
     } catch (err) {
         showToast(err || 'Error al eliminar la imagen', 'error')
@@ -1161,6 +1171,10 @@ const handleDeleteImage = async () => {
                             onClick={() => {
                                 if (images.length === 0) {
                                     showToast('Agregá al menos una imagen para continuar', 'error')
+                                    return
+                                }
+                                if (!images.some(img => img.isPrimary)) {
+                                    showToast('Marcá una imagen como principal para continuar', 'error')
                                     return
                                 }
                                 setCurrentStep(4)
