@@ -225,17 +225,13 @@
     cursor: not-allowed;
 }
 
-.stepDivider {
-    border-top: 1px solid #f0f0f0;
-    margin: 1.5rem 0 1rem;
-}
 
 /* Checklist de confirmación */
 .checkOk      { color: #16a34a; }
 .checkMissing { color: #dc2626; }
 
 /* ═══════════════════════════════════════════
-   BOTÓN "+" JUNTO A LOS SELECTS
+    BOTÓN "+" JUNTO A LOS SELECTS
 ═══════════════════════════════════════════ */
 .inlineAddBtn {
     display: flex;
@@ -263,7 +259,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   MODAL DE GESTIÓN (marcas, tipos, colores...)
+    MODAL DE GESTIÓN (marcas, tipos, colores...)
 ═══════════════════════════════════════════ */
 .manageModalOverlay {
     position: fixed;
@@ -437,7 +433,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   VARIANTES (colores, talles, lista)
+    VARIANTES (colores, talles, lista)
 ═══════════════════════════════════════════ */
 .colorSwatches {
     display: flex;
@@ -503,9 +499,6 @@
     color: #fff;
 }
 
-.stockFieldSpacing {
-    margin-top: 0.5rem;
-}
 
 .variantSummary {
     display: flex;
@@ -588,7 +581,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   IMÁGENES
+    IMÁGENES
 ═══════════════════════════════════════════ */
 .imagesGrid {
     display: grid;
@@ -724,7 +717,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   RESPONSIVE
+    RESPONSIVE
 ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
     /* AdminLayout ya aporta padding y fondo */
@@ -829,4 +822,63 @@
     .variantSummary {
         flex-wrap: wrap;
     }
+}
+
+.stockRow {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.stockField { width: 120px; }
+
+.stockRow .input,
+.stockRow .addVariantBtn {
+    height: 38px;
+    margin: 0;
+}
+
+.stepActions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-top: 1px solid #f0f0f0;
+    padding-top: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.stepActions .saveBtn {
+    margin: 0;
+    padding: 0.65rem 2.5rem;
+}
+
+.stockRow .addVariantBtn {
+    align-self: flex-end;
+}
+
+.addVariantBtn.addVariantBtnReady {
+    background: var(--color-gold);
+    color: #fff;
+}
+
+.stepActions .saveBtn.saveBtnSecondary {
+    background: transparent;
+    color: #1a1a1a;
+    border: 1px solid #d0d0d0;
+}
+
+@media (max-width: 480px) {
+    .stockField { width: 90px; }
+
+    .stockRow .addVariantBtn { flex: 1; }
+
+    .stockRow .input,
+    .stockRow .addVariantBtn { min-height: 46px; }
+
+    .stepActions .saveBtn { flex: 1; }
+}
+@media (max-width: 768px) {
+    .stockRow .input,
+    .stockRow .addVariantBtn { min-height: 46px; }
 }
